@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Car, ShoppingBag, Tag, MessageSquare, ArrowRight, AlertCircle, Newspaper, Users, Layers, Percent, PackagePlus, FileSpreadsheet } from 'lucide-react';
+import { Car, ShoppingBag, Tag, MessageSquare, ArrowRight, AlertCircle, Newspaper, Users, Layers, Percent, PackagePlus, FileSpreadsheet, Send, FileText } from 'lucide-react';
 
 export function AdminDashboard({ stats }: { stats: any }) {
   const s = stats ?? {};
@@ -35,6 +35,19 @@ export function AdminDashboard({ stats }: { stats: any }) {
           <ArrowRight className="h-5 w-5 shrink-0" />
         </div>
       </Link>
+
+      <div className="mb-6 grid gap-3 sm:grid-cols-3">
+        {[
+          { href: '/admin/contacts', icon: Users, label: 'Contacts & CRM', desc: 'Fiches clients, historique, import Excel' },
+          { href: '/admin/campagnes', icon: Send, label: 'Campagnes e-mail', desc: 'Envois, lectures, clics, relances' },
+          { href: '/admin/devis', icon: FileText, label: 'Devis', desc: 'Créer, envoyer, faire accepter en ligne' },
+        ].map(({ href, icon: Icon, label, desc }) => (
+          <Link key={href} href={href} className="flex items-center gap-3 p-4 rounded-2xl bg-ink text-white hover:opacity-90 transition">
+            <span className="w-10 h-10 rounded-xl bg-brand text-brand-foreground flex items-center justify-center shrink-0"><Icon className="h-5 w-5" /></span>
+            <span className="min-w-0"><span className="block font-display font-bold leading-tight">{label}</span><span className="block text-xs text-white/60 truncate">{desc}</span></span>
+          </Link>
+        ))}
+      </div>
 
       <Link href="/admin/import-export" className="block mb-6">
         <div className="flex items-center gap-4 p-5 rounded-2xl border border-border bg-card shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-md)] transition-all hover:-translate-y-0.5">

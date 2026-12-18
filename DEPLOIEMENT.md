@@ -53,3 +53,22 @@ coupure, retour automatique à la version précédente si le site ne répond plu
 - Sécurité : supprimer ou changer le mot de passe du compte `john@doe.com` et des comptes `smoke+…` / `testuser…`.
 - `npm run import:contenu` ne supprime ni n'écrase rien : il ne crée que les lignes absentes et réécrit les URL d'images.
   Ne pas le relancer après avoir supprimé des produits dans l'admin (il les recréerait depuis les CSV).
+
+## 4. CRM, campagnes e-mail et devis (repris d'Alsimat)
+
+| Menu admin | Rôle |
+|---|---|
+| **Contacts** | Fiches contacts, pipeline (Nouveau → À contacter → En discussion → Devis envoyé → Gagné/Perdu), historique 360 (demandes du site, notes, appels, e-mails, campagnes, devis), e-mail individuel avec pièces jointes, import Excel/CSV, export, actions groupées. Chaque demande du site crée ou complète automatiquement la fiche. |
+| **Listes** | Listes de diffusion (créées aussi par l'import). |
+| **Campagnes** | Modèles prêts à envoyer, mise en page « lettre » ou « flyer » avec bouton « Je suis intéressé », audience (listes, catégories, segments, statuts, étiquettes, zone), envoi test, lancement immédiat ou programmé, suivi des lectures / clics / désinscriptions / adresses invalides, relances ciblées, anti-doublon entre campagnes. |
+| **E-mail unique** | E-mail ponctuel à un contact, mis en forme aux couleurs CARLITE. |
+| **Devis** | Création (lignes du catalogue ou libres, remises, TVA, marge privée), PDF, envoi par e-mail avec PDF joint, page client `/devis/…` pour accepter ou refuser en ligne, suivi (envoyé, consulté, accepté), historique dans la fiche contact. Bouton « Créer un devis » dans les fiches contacts et les demandes clients. |
+| **Réglages d'envoi** | Expéditeur, adresse de réponse, adresse postale (obligatoire), rythme : e-mails/heure, plage horaire, jours ouvrés, chauffe progressive. |
+
+**Envoi** : automatique, chaque minute, dans le serveur lui-même (aucune tâche cron à installer). Sans serveur SMTP
+configuré, campagnes et devis peuvent être préparés mais pas envoyés. Pour des campagnes, un compte d'envoi dédié
+(Brevo) est conseillé : ajouter `MARKETING_SMTP_*` dans `/var/www/carlite/.env` et valider le domaine (SPF/DKIM dans
+le DNS IONOS), puis `sudo -iu carlite pm2 restart carlite`.
+
+**Désinscription** : lien dans chaque e-mail + désinscription en un clic (Gmail, Outlook). Désinscrits, adresses
+invalides et « ne plus contacter » sont exclus automatiquement de toutes les campagnes.

@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { syncRequestToContact } from '@/lib/crm';
 
 export async function POST(request: Request) {
   try {
@@ -9,7 +10,7 @@ export async function POST(request: Request) {
     if (!firstName || !lastName || !email || !phone) {
       return NextResponse.json({ error: 'Champs obligatoires manquants' }, { status: 400 });
     }
-    const req = await prisma.testDriveRequest.create({
+    const created = await prisma.testDriveRequest.create({
       data: {
         firstName: firstName ?? '',
         lastName: lastName ?? '',
@@ -21,7 +22,9 @@ export async function POST(request: Request) {
         type: type ?? 'test_drive',
       },
     });
-    return NextResponse.json({ id: req?.id, message: 'Demande enregistrée avec succès' });
+    // CRM : crée ou complète la fiche contact et l'historise (sans bloquer la demande)
+    await syncRequestToContact(created.id).catch((e) => console.error('[crm] synchronisation impossible', e));
+    return NextResponse.json({ id: created?.id, message: 'Demande enregistrée avec succès' });
   } catch (error: any) {
     return NextResponse.json({ error: 'Erreur lors de l\'enregistrement' }, { status: 500 });
   }

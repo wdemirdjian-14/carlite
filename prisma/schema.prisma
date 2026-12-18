@@ -242,9 +242,16 @@ model TestDriveRequest {
   status      String   @default("pending") // pending | in_progress | treated | archived
   archivedAt  DateTime?
   archivedBy  String?
+  /// Contact CRM rattaché (créé ou complété automatiquement à chaque demande)
+  contactId   String?
+  contact     Contact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   notes       RequestNote[]
+  activities  Activity[]
+  quotes      Quote[]
+
+  @@index([contactId])
 }
 
 // Journal d'une demande client : notes de suivi saisies par l'équipe + changements de statut.
@@ -276,4 +283,203 @@ model ProductImport {
   undoneAt    DateTime?
   undoneBy    String?
   createdAt   DateTime  @default(now())
+}
+
+// ======================= CRM & campagnes e-mail (repris d'Alsimat) =======================
+
+/// Réglages stockés en base (JSON) : envoi des e-mails, devis…
+model SiteSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String   @db.Text
+  updatedAt DateTime @updatedAt
+}
+
+/// Contact (prospect, client, partenaire) — alimenté par les demandes du site, l'import CSV/Excel ou la saisie.
+model Contact {
+  id             String              @id @default(cuid())
+  email          String              @unique
+  firstName      String?
+  lastName       String?
+  company        String?
+  jobTitle       String?
+  phone          String?
+  address        String?
+  city           String?
+  postalCode     String?
+  website        String?
+  /// Type de contact (particulier, camping, golf, collectivite…) : filtres et ciblage
+  category       String?
+  department     String?
+  region         String?
+  /// Classement en étoiles (campings, hôtels…)
+  stars          Int?
+  /// Taille : petit | moyen | grand
+  size           String?
+  segment        String              @default("prospect") // prospect | client | partenaire
+  status         String              @default("nouveau") // voir lib/crm.ts
+  tags           String[]            @default([])
+  source         String?
+  /// Base légale : "b2b" (intérêt légitime pro) | "optin" (accord explicite) | "client"
+  consent        String              @default("b2b")
+  originNote     String?
+  notes          String?             @db.Text
+  estimatedValue Int?
+  unsubscribed   Boolean             @default(false)
+  unsubscribedAt DateTime?
+  bounced        Boolean             @default(false)
+  bouncedAt      DateTime?
+  bounceReason   String?
+  /// Ne plus être contacté du tout (e-mail, téléphone) : demande du contact
+  doNotContact   Boolean             @default(false)
+  doNotContactAt DateTime?
+  lastContactAt  DateTime?
+  activities     Activity[]
+  requests       TestDriveRequest[]
+  recipients     CampaignRecipient[]
+  lists          ListMember[]
+  quotes         Quote[]
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  @@index([status])
+  @@index([segment])
+  @@index([category])
+  @@index([region])
+  @@index([department])
+}
+
+model ContactList {
+  id          String       @id @default(cuid())
+  name        String       @unique
+  description String?
+  color       String       @default("#16a34a")
+  members     ListMember[]
+  createdAt   DateTime     @default(now())
+}
+
+model ListMember {
+  listId    String
+  contactId String
+  list      ContactList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  contact   Contact     @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  addedAt   DateTime    @default(now())
+
+  @@id([listId, contactId])
+  @@index([contactId])
+}
+
+/// Historique d'un contact : notes, appels, e-mails, demandes, campagnes, devis.
+model Activity {
+  id          String            @id @default(cuid())
+  contactId   String
+  contact     Contact           @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  type        String // note | appel | email | demande | campagne | statut | rdv | devis
+  title       String
+  content     String?           @db.Text
+  author      String?
+  /// Pièces jointes privées (chemins relatifs au dossier privé)
+  attachments String[]          @default([])
+  requestId   String?
+  request     TestDriveRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  createdAt   DateTime          @default(now())
+
+  @@index([contactId, createdAt])
+  @@index([requestId])
+}
+
+model Campaign {
+  id          String              @id @default(cuid())
+  name        String
+  subject     String
+  preheader   String?
+  body        String              @db.Text
+  ctaLabel    String?
+  ctaUrl      String?
+  image       String?
+  /// Mise en page : "standard" (lettre) ou "flyer" (visuel, prix et téléphone en gros, bouton « Je suis intéressé »)
+  layout      String              @default("standard")
+  flyer       Json?
+  /// Filtre des destinataires : { lists, segments, statuses, tags, excludeTags, categories, regions, departments }
+  audience    Json                @default("{}")
+  status      String              @default("brouillon") // brouillon | programmee | envoi | envoyee | pause
+  scheduledAt DateTime?
+  testSentAt  DateTime?
+  testSentTo  String?
+  /// Relance : campagne d'origine et cible choisie (cliques, ouverts, ouverts_sans_clic, non_ouverts)
+  parentId    String?
+  followUp    String?
+  /// Famille de message : un contact ne reçoit jamais deux fois un message de la même famille (sauf allowResend).
+  family      String?
+  allowResend Boolean             @default(false)
+  pauseReason String?
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  recipients  CampaignRecipient[]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+}
+
+model CampaignRecipient {
+  id             String    @id @default(cuid())
+  campaignId     String
+  campaign       Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contactId      String
+  contact        Contact   @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  token          String    @unique @default(cuid())
+  status         String    @default("attente") // attente | envoye | echec | ignore
+  error          String?
+  sentAt         DateTime?
+  openedAt       DateTime?
+  clickedAt      DateTime?
+  clicks         Int       @default(0)
+  opens          Int       @default(0)
+  interestedAt   DateTime?
+  bouncedAt      DateTime?
+  unsubscribedAt DateTime?
+
+  @@unique([campaignId, contactId])
+  @@index([campaignId, status])
+  @@index([sentAt])
+}
+
+// ======================= Devis =======================
+
+/// Devis client. `lines` : [{ label, description?, ref?, qty, unitHt, discountPct, vatRate }]
+model Quote {
+  id             String            @id @default(cuid())
+  number         String            @unique
+  /// Lien public de consultation / acceptation : /devis/[token]
+  token          String            @unique @default(cuid())
+  status         String            @default("brouillon") // brouillon | envoye | accepte | refuse
+  contactId      String?
+  contact        Contact?          @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  requestId      String?
+  request        TestDriveRequest? @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  clientName     String
+  clientCompany  String?
+  clientEmail    String
+  clientPhone    String?
+  clientAddress  String?           @db.Text
+  title          String?
+  intro          String?           @db.Text
+  lines          Json              @default("[]")
+  conditions     String?           @db.Text
+  validUntil     DateTime?
+  totalHt        Float             @default(0)
+  totalTva       Float             @default(0)
+  totalTtc       Float             @default(0)
+  sentAt         DateTime?
+  sentTo         String?
+  viewedAt       DateTime?
+  acceptedAt     DateTime?
+  acceptedName   String?
+  refusedAt      DateTime?
+  refusedReason  String?
+  createdBy      String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([status])
+  @@index([contactId])
 }

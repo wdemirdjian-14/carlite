@@ -169,3 +169,25 @@
     background-size: 32px 32px;
   }
 }
+
+/* ---------- Back-office CRM (contacts, campagnes, devis) ---------- */
+@layer components {
+  .label {
+    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-ink/55;
+  }
+  .field {
+    @apply w-full rounded-xl border border-ink/15 bg-white px-3.5 py-2.5 text-[15px] text-ink outline-none transition placeholder:text-ink/35 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:bg-sand disabled:text-ink/60;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-brand-500 text-white hover:bg-brand-600;
+  }
+  .btn-dark {
+    @apply btn bg-ink text-white hover:bg-ink/85;
+  }
+  .btn-ghost {
+    @apply btn border border-ink/15 bg-white hover:border-ink/40;
+  }
+}

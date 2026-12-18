@@ -3,6 +3,7 @@
  *   npm run maj:contenu
  * 2026-11 : retrait des mentions du showroom dans les articles (le showroom n'est plus ouvert au public).
  * 2026-11 : URL de fiche (slug) trop longues raccourcies (une description avait été collée dans le slug).
+ * 2026-12 : CRM — chaque demande client existante est rattachée à une fiche contact (créée au besoin).
  */
 import { PrismaClient } from '@prisma/client';
 import { cleanSlug } from '../lib/slug';
@@ -45,6 +46,13 @@ async function main() {
     await prisma.accessory.update({ where: { id: a.id }, data: { slug } });
     console.log(`   URL raccourcie : « ${a.name} » -> /accessoires/${slug}`);
   }
+
+  // Demandes déjà reçues -> fiches contacts du CRM (une seule fois : la demande garde ensuite son contactId)
+  const { syncRequestToContact } = await import('../lib/crm');
+  const pending = await prisma.testDriveRequest.findMany({ where: { contactId: null, NOT: { email: '' } }, select: { id: true } });
+  let linked = 0;
+  for (const r of pending) if (await syncRequestToContact(r.id).catch(() => null)) linked++;
+  if (pending.length) console.log(`== CRM : ${linked} demande(s) rattachée(s) à une fiche contact`);
 
   const left = await prisma.article.findMany({
     where: { OR: [{ content: { contains: 'showroom', mode: 'insensitive' } }, { content: { contains: 'Victor Hugo', mode: 'insensitive' } }] },

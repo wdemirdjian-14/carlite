@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { syncRequestToContact } from '@/lib/crm';
 import { sendEmail, escapeHtml } from '@/lib/send-email';
 
 export async function POST(request: Request) {
@@ -33,7 +34,7 @@ export async function POST(request: Request) {
       .filter(Boolean)
       .join('\n');
 
-    await prisma.testDriveRequest.create({
+    const created = await prisma.testDriveRequest.create({
       data: {
         firstName: firstName?.trim() ?? '',
         lastName: lastName?.trim() ?? '',
@@ -44,6 +45,8 @@ export async function POST(request: Request) {
         message: fullMessage || (leadType === 'quote' ? 'Demande de devis' : 'Demande de renseignement'),
       },
     });
+    // CRM : crée ou complète la fiche contact et l'historise (sans bloquer la demande)
+    await syncRequestToContact(created.id).catch((e) => console.error('[crm] synchronisation impossible', e));
 
     const isQuote = leadType === 'quote';
     const heading = isQuote ? '📝 Nouvelle demande de devis' : 'ℹ️ Demande de renseignement produit';

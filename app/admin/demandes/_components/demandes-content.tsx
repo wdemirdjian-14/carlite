@@ -277,6 +277,8 @@ function RequestPanel({ r, onClose, onChange }: { r: any; onClose: () => void; o
           <div className="flex flex-wrap gap-2 mt-3">
             {r.phone && <a href={`tel:${r.phone}`} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-primary text-primary-foreground text-sm font-medium"><Phone className="h-4 w-4" /> {r.phone}</a>}
             {r.email && <a href={`mailto:${r.email}`} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-border text-sm font-medium max-w-full"><Mail className="h-4 w-4 shrink-0" /> <span className="truncate">{r.email}</span></a>}
+            <Link href={`/admin/devis/nouveau?demande=${r.id}`} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-brand text-brand-foreground text-sm font-semibold"><FileSignature className="h-4 w-4" /> Créer un devis</Link>
+            {r.contactId && <Link href={`/admin/contacts/${r.contactId}`} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full border border-border text-sm font-medium">Fiche contact</Link>}
           </div>
           {/* Statut */}
           <div className="flex flex-wrap gap-1.5 mt-3">
