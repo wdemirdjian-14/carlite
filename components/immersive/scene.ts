@@ -243,7 +243,7 @@ export function createImmersive(canvas: HTMLCanvasElement, opts: { mobile: boole
     camera.position.set(Math.cos(az) * dist, hgt, Math.sin(az) * dist);
     // décale le véhicule pour laisser la place au texte (à droite sur grand écran, en haut sur mobile)
     const side = (1 - portrait) * (1 - 0.55 * k2) * dist * (0.175 + 0.02 * k1);
-    look.set(0, THREE.MathUtils.lerp(0.86, 1.28, k2) - portrait * (0.72 + 0.42 * (1 - k1)) * (1 - k3) * (1 - 0.6 * k2), 0);
+    look.set(0, THREE.MathUtils.lerp(0.86, 1.28, k2) - portrait * (0.72 + 0.7 * (1 - k1)) * (1 - k3) * (1 - 0.6 * k2), 0);
     look.x += Math.sin(az) * -side; look.z += Math.cos(az) * side;
     look.x = THREE.MathUtils.lerp(look.x, 0, k3); look.z = THREE.MathUtils.lerp(look.z, 0, k3);
     camera.lookAt(look);

@@ -164,19 +164,25 @@ export function ImmersiveStory({ counts }: { counts: Record<string, number> }) {
 
   const hero = (
     <>
-      <h1 className="font-display font-extrabold tracking-[-0.03em] [word-spacing:0.05em] leading-[0.9] text-[clamp(2.7rem,12vw,4.2rem)] lg:text-[clamp(3.4rem,5.3vw,6.4rem)]">
+      <h1 className="font-display font-extrabold tracking-[-0.03em] [word-spacing:0.05em] leading-[0.9] text-[clamp(2.7rem,12vw,4.2rem)] max-sm:[@media(max-height:720px)]:text-[2.4rem] lg:text-[clamp(3.4rem,5.3vw,6.4rem)]">
         L’électrique,<br />jusqu’au <span className="text-brand">dernier boulon.</span>
       </h1>
-      <p className="mt-5 max-w-md text-base sm:text-lg text-white/75">
+      <p className="mt-5 max-w-md text-base sm:text-lg text-white/75 max-sm:[@media(max-height:720px)]:hidden">
         Véhicules et pièces détachées : depuis plus de 20 ans, CARLITE sait ce qu’il y a sous la carrosserie.
       </p>
-      <div className="mt-6 flex flex-wrap gap-2 text-sm sm:text-base">
-        <button onClick={goToSearch} className="min-h-[3.25rem] px-4 sm:px-6 whitespace-nowrap rounded-full bg-brand text-brand-foreground font-bold inline-flex items-center gap-2 hover:brightness-95 active:scale-[.98] transition">
+      {/* Mobile : recherche sur toute la largeur, puis les deux boutons véhicules côte à côte */}
+      <div className="mt-5 grid grid-cols-2 sm:flex sm:flex-wrap sm:max-w-[31rem] gap-2 text-sm sm:text-base">
+        <button onClick={goToSearch} className="col-span-2 min-h-[3.25rem] px-4 sm:px-6 whitespace-nowrap rounded-full bg-brand text-brand-foreground font-bold inline-flex items-center justify-center gap-2 hover:brightness-95 active:scale-[.98] transition">
           <Search className="h-5 w-5" /> Chercher une pièce
         </button>
-        <Link href="/vehicules" className="min-h-[3.25rem] px-4 sm:px-6 whitespace-nowrap rounded-full border border-white/25 font-semibold inline-flex items-center gap-2 hover:bg-white/10 transition">
-          Véhicules neufs
-        </Link>
+        {[
+          { href: '/vehicules', label: 'Véhicules en kit à monter' },
+          { href: '/occasion', label: 'Véhicules d’occasion' },
+        ].map((l) => (
+          <Link key={l.href} href={l.href} className="min-h-[3.25rem] px-3 sm:px-6 rounded-full border border-white/25 font-semibold leading-tight text-center text-balance inline-flex items-center justify-center hover:bg-white/10 transition">
+            {l.label}
+          </Link>
+        ))}
       </div>
     </>
   );
