@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, ArrowUpRight, Wrench, Car, BadgeEuro, Zap, Battery, Gauge, Users, ShieldCheck, Truck, Headphones, Sparkles } from 'lucide-react';
+import { ArrowRight, Wrench, Battery, Gauge, Users, ShieldCheck, Truck, Headphones, Sparkles } from 'lucide-react';
 import { PageLayout } from '@/components/page-layout';
-import { HeroSearch } from './_components/hero-search';
+import { ImmersiveStory } from '@/components/immersive/story';
+import { HomeSearch } from './_components/home-search';
 import { ExpertContactForm } from './_components/expert-contact-form';
-import { PartCard } from '@/components/site/part-card';
 import { UsedCard } from '@/components/site/used-card';
 import { ProductImage } from '@/components/site/product-image';
 import { prisma } from '@/lib/prisma';
@@ -29,133 +29,21 @@ export default async function HomePage() {
     });
   } catch {}
 
-  // Rayons de pièces avec leur nombre de références et une photo représentative
-  const rayons = Object.values(
-    parts.reduce((acc: Record<string, { type: string; count: number; img: string }>, p: any) => {
-      const t = partType(p);
-      acc[t] ??= { type: t, count: 0, img: p.imageUrl };
-      acc[t].count++;
-      return acc;
-    }, {})
-  )
-    .filter((r) => r.type !== 'Divers')
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 6);
-
-  const highlightedParts = [...parts].sort((a: any, b: any) => Number(!!b.promo) - Number(!!a.promo) || Number(b.price > 0) - Number(a.price > 0)).slice(0, 8);
-  const minUsed = Math.min(...used.map((u: any) => u.price).filter((p: number) => p > 0));
-  const heroVehicle: any = vehicles.find((v: any) => v.featured) ?? vehicles[0];
+  // Nombre réel de références par rayon, affiché dans la séquence immersive
+  const counts = parts.reduce((acc: Record<string, number>, p: any) => {
+    const t = partType(p);
+    acc[t] = (acc[t] ?? 0) + 1;
+    return acc;
+  }, {});
 
   return (
     <PageLayout>
       <JsonLd data={organizationJsonLd()} />
-      {/* ===== HERO ===== */}
-      <section className="px-2 sm:px-4 pt-2">
-        <div className="relative max-w-[1400px] mx-auto overflow-hidden rounded-[2rem] bg-ink text-white">
-          <div className="absolute inset-0 bg-grid opacity-[0.35] [mask-image:radial-gradient(ellipse_at_top_left,black_30%,transparent_75%)]" />
-          <div className="absolute -top-40 -right-40 h-[32rem] w-[32rem] rounded-full bg-brand/25 blur-[120px]" />
-          <div className="relative grid lg:grid-cols-[1.15fr_1fr] gap-10 px-5 sm:px-10 lg:px-14 pt-10 sm:pt-16 pb-8 lg:pb-16">
-            <div className="flex flex-col justify-center min-w-0">
-              <span className="inline-flex w-fit items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 text-xs font-medium">
-                <span className="h-1.5 w-1.5 rounded-full bg-brand animate-pulse" /> Atelier & stock à Boulogne-Billancourt
-              </span>
-              <h1 className="mt-5 font-display font-extrabold tracking-tight leading-[0.92] text-[2.9rem] sm:text-6xl lg:text-7xl">
-                L’électrique,
-                <br />
-                <span className="text-gradient-brand">pièce par pièce.</span>
-              </h1>
-              <p className="mt-5 text-white/70 text-base sm:text-lg max-w-lg">
-                Pièces détachées, quadricycles, golfettes et utilitaires électriques. Neuf, occasion révisée, entretien : un seul interlocuteur depuis plus de 20 ans.
-              </p>
-              <div className="mt-8 max-w-xl">
-                <HeroSearch />
-              </div>
-            </div>
-            <div className="relative hidden lg:block">
-              {heroVehicle && (
-                <Link href={`/vehicules/${heroVehicle.slug}`} className="group absolute inset-0 rounded-[1.5rem] overflow-hidden">
-                  <Image src={heroVehicle.imageUrl} alt={heroVehicle.name} fill sizes="40vw" className="object-cover group-hover:scale-105 transition-transform duration-700" priority />
-                  <div className="absolute inset-0 bg-gradient-to-t from-ink via-transparent" />
-                  <div className="absolute bottom-0 inset-x-0 p-6 flex items-end justify-between">
-                    <div>
-                      <p className="text-xs uppercase tracking-widest text-brand">À la une</p>
-                      <p className="font-display text-3xl font-extrabold">{heroVehicle.name}</p>
-                      {heroVehicle.basePrice > 0 && <p className="text-white/70 text-sm">dès {formatEuro(heroVehicle.basePrice)} € HT</p>}
-                    </div>
-                    <span className="h-12 w-12 rounded-full bg-brand text-brand-foreground flex items-center justify-center group-hover:rotate-45 transition-transform">
-                      <ArrowUpRight className="h-5 w-5" />
-                    </span>
-                  </div>
-                </Link>
-              )}
-            </div>
-          </div>
+      <ImmersiveStory counts={counts} />
+      <HomeSearch parts={parts} />
 
-          {/* Trois portes d'entrée */}
-          <div className="relative grid grid-cols-3 gap-2 sm:gap-3 px-3 sm:px-10 lg:px-14 pb-3 sm:pb-10">
-            {[
-              { href: '/accessoires', Icon: Wrench, title: 'Pièces', sub: `${parts.length} références`, hl: true },
-              { href: '/vehicules', Icon: Car, title: 'Neufs', sub: `${vehicles.length} modèle${vehicles.length > 1 ? 's' : ''}` },
-              { href: '/occasion', Icon: BadgeEuro, title: 'Occasion', sub: isFinite(minUsed) ? `dès ${formatEuro(minUsed)} €` : 'révisées' },
-            ].map(({ href, Icon, title, sub, hl }) => (
-              <Link
-                key={href}
-                href={href}
-                className={`group flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 p-3 sm:p-5 rounded-2xl sm:rounded-3xl transition-colors ${hl ? 'bg-brand text-brand-foreground' : 'bg-white/[0.07] hover:bg-white/[0.12]'}`}
-              >
-                <span className={`h-10 w-10 sm:h-12 sm:w-12 rounded-full flex items-center justify-center ${hl ? 'bg-ink text-brand' : 'bg-white/10'}`}>
-                  <Icon className="h-5 w-5" />
-                </span>
-                <span className="flex-1 min-w-0">
-                  <span className="block font-display text-base sm:text-xl font-extrabold leading-tight">{title}</span>
-                  <span className={`block text-xs sm:text-sm truncate ${hl ? 'opacity-70' : 'text-white/60'}`}>{sub}</span>
-                </span>
-                <ArrowRight className="hidden sm:block h-5 w-5 group-hover:translate-x-1 transition-transform" />
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ===== Bandeau défilant ===== */}
-      <div className="overflow-hidden py-6 border-b border-border">
-        <div className="flex w-max animate-marquee gap-10 font-display text-xl sm:text-2xl font-extrabold tracking-tight text-foreground/25 whitespace-nowrap">
-          {[0, 1].map((k) => (
-            <div key={k} className="flex gap-10" aria-hidden={k === 1}>
-              {['Sans permis dès 14 ans', 'Golfettes', 'Utilitaires', 'Batteries lithium', 'Chargeurs', 'Éclairage LED', 'Occasions révisées', 'Entretien atelier', 'Kits à monter'].map((t) => (
-                <span key={t} className="flex items-center gap-10">
-                  {t} <Zap className="h-5 w-5 text-brand-strong/60" />
-                </span>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="max-w-[1240px] mx-auto px-4">
-        {/* ===== Rayons de pièces ===== */}
-        {rayons.length > 0 && (
-          <section className="pt-14 sm:pt-20">
-            <SectionHead kicker="Pièces détachées" title="Par où commencer ?" href="/accessoires" cta="Toutes les pièces" />
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
-              {rayons.map((r, i) => (
-                <Link
-                  key={r.type}
-                  href={`/accessoires?type=${encodeURIComponent(r.type)}`}
-                  className={`group relative overflow-hidden rounded-3xl p-4 sm:p-6 min-h-[150px] sm:min-h-[200px] flex flex-col justify-between ${i === 0 ? 'bg-brand text-brand-foreground' : 'bg-muted'}`}
-                >
-                  <div className="relative z-10">
-                    <p className="font-display text-lg sm:text-2xl font-extrabold tracking-tight leading-tight max-w-[70%]">{r.type}</p>
-                    <p className="text-xs sm:text-sm opacity-60 mt-1">{r.count} référence{r.count > 1 ? 's' : ''}</p>
-                  </div>
-                  <ProductImage src={r.img} alt="" fit="contain" sizes="200px" className="!absolute -right-3 -bottom-3 w-20 h-20 sm:w-40 sm:h-40 !bg-transparent group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-500" />
-                  <ArrowUpRight className="relative z-10 h-5 w-5" />
-                </Link>
-              ))}
-            </div>
-          </section>
-        )}
-
+      <div data-light-start className="relative z-10 -mt-8 rounded-t-[2rem] bg-background">
+      <div className="max-w-[1240px] mx-auto px-4 pt-2">
         {/* ===== Promotions ===== */}
         {promotions.length > 0 && (
           <section className="pt-14 sm:pt-20">
@@ -175,20 +63,6 @@ export default async function HomePage() {
                     </p>
                   </div>
                 </Link>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* ===== Pièces à la une ===== */}
-        {highlightedParts.length > 0 && (
-          <section className="pt-14 sm:pt-20">
-            <SectionHead kicker="En stock à l’atelier" title="Pièces à la une" href="/accessoires?tri=recent" cta="Nouveautés" />
-            <div className="flex gap-3 sm:gap-4 overflow-x-auto snap-x no-scrollbar -mx-4 px-4 md:grid md:grid-cols-4 md:overflow-visible md:mx-0 md:px-0">
-              {highlightedParts.map((p: any) => (
-                <div key={p.id} className="snap-start shrink-0 w-[46%] sm:w-[38%] md:w-auto">
-                  <PartCard part={p} label={partType(p)} />
-                </div>
               ))}
             </div>
           </section>
@@ -287,6 +161,7 @@ export default async function HomePage() {
       </div>
 
       <ExpertContactForm />
+      </div>
     </PageLayout>
   );
 }

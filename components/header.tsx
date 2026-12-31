@@ -35,21 +35,43 @@ export function Header() {
     };
   }, [menuOpen]);
 
+  // Accueil : en-tête transparent posé sur la séquence immersive, puis normal dès la partie claire de la page
+  const [immersive, setImmersive] = useState(pathname === '/');
+  const [overSearch, setOverSearch] = useState(false);
+  useEffect(() => {
+    if (pathname !== '/') return setImmersive(false);
+    const check = () => {
+      const light = document.querySelector('[data-light-start]');
+      const search = document.getElementById('recherche');
+      setOverSearch(!!search && search.getBoundingClientRect().top < -40);
+      setImmersive(light ? light.getBoundingClientRect().top > 64 : true);
+    };
+    check();
+    window.addEventListener('scroll', check, { passive: true });
+    window.addEventListener('resize', check);
+    return () => {
+      window.removeEventListener('scroll', check);
+      window.removeEventListener('resize', check);
+    };
+  }, [pathname]);
+  const dark = immersive && !menuOpen;
+
   const isActive = (href: string) => pathname === href || pathname?.startsWith(href + '/');
 
   return (
     <>
       <header
         className={cn(
-          'sticky top-0 z-50 w-full transition-all duration-300',
-          scrolled || menuOpen ? 'bg-background/85 backdrop-blur-xl border-b border-border' : 'bg-background border-b border-transparent'
+          'top-0 z-50 w-full transition-colors duration-300',
+          pathname === '/' ? 'fixed' : 'sticky',
+          dark ? cn('text-white', overSearch ? 'bg-[#070b14]/95 backdrop-blur-xl' : 'bg-gradient-to-b from-[#070b14]/85 to-transparent') : menuOpen ? 'bg-background border-b border-border' : scrolled ? 'bg-background/85 backdrop-blur-xl border-b border-border' : 'bg-background border-b border-transparent'
         )}
       >
         <div className="max-w-[1240px] mx-auto flex items-center gap-3 h-16 px-4">
           <Link href="/" className="flex items-center gap-2 shrink-0" aria-label="CARLITE — accueil">
             <span className="relative w-9 h-9">
-              <Image src="/logo-light.png" alt="" fill sizes="36px" className="object-contain dark:hidden" priority />
-              <Image src="/logo-dark.png" alt="" fill sizes="36px" className="object-contain hidden dark:block" priority />
+              <Image src="/logo-light.png" alt="" fill sizes="36px" className={cn("object-contain dark:hidden", dark && "hidden")} priority />
+              <Image src={dark ? "/email/logo-carlite.png" : "/logo-dark.png"} alt="" fill sizes="36px" className={cn("object-contain", dark ? "block" : "hidden dark:block")} priority />
             </span>
             <span className="font-display font-extrabold text-lg tracking-tight">CARLITE</span>
           </Link>
@@ -61,7 +83,7 @@ export function Header() {
                 href={link.href}
                 className={cn(
                   'relative px-3 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors',
-                  isActive(link.href) ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+                  dark ? 'text-white/75 hover:text-white' : isActive(link.href) ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
                 )}
               >
                 {isActive(link.href) && (
@@ -75,15 +97,15 @@ export function Header() {
           {/* Recherche : barre sur desktop, icône sur mobile */}
           <button
             onClick={openSearch}
-            className="hidden md:flex flex-1 max-w-xs ml-auto items-center gap-2 h-10 px-4 rounded-full bg-muted text-sm text-muted-foreground hover:bg-muted/70 transition-colors"
+            className={cn("hidden md:flex flex-1 max-w-xs ml-auto items-center gap-2 h-10 px-4 rounded-full text-sm transition-colors", dark ? "bg-white/10 text-white/75 hover:bg-white/15" : "bg-muted text-muted-foreground hover:bg-muted/70")}
           >
             <Search className="h-4 w-4" />
             <span className="truncate">Rechercher une pièce, un modèle…</span>
-            <kbd className="ml-auto hidden xl:inline text-[10px] font-mono px-1.5 py-0.5 rounded border border-border bg-background">/</kbd>
+            <kbd className="ml-auto hidden xl:inline text-[10px] font-mono px-1.5 py-0.5 rounded border border-current opacity-50">/</kbd>
           </button>
 
           <div className="flex items-center gap-1 ml-auto md:ml-0">
-            <button onClick={openSearch} className="md:hidden p-2.5 rounded-full hover:bg-muted" aria-label="Rechercher">
+            <button onClick={openSearch} className="md:hidden p-2.5 rounded-full hover:bg-neutral-500/15" aria-label="Rechercher">
               <Search className="h-5 w-5" />
             </button>
             <a
@@ -93,13 +115,13 @@ export function Header() {
               <Phone className="h-4 w-4" /> {COMPANY_INFO.phone}
             </a>
             {isAdmin && (
-              <Link href="/admin" className="hidden lg:inline-flex p-2.5 rounded-full hover:bg-muted" aria-label="Administration" title="Administration">
+              <Link href="/admin" className="hidden lg:inline-flex p-2.5 rounded-full hover:bg-neutral-500/15" aria-label="Administration" title="Administration">
                 <LayoutDashboard className="h-5 w-5" />
               </Link>
             )}
             <button
               onClick={() => setMenuOpen((o) => !o)}
-              className="p-2.5 rounded-full hover:bg-muted"
+              className="p-2.5 rounded-full hover:bg-neutral-500/15"
               aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
               aria-expanded={menuOpen}
             >
